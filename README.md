@@ -2,12 +2,6 @@
 
 An exploratory data analysis and statistical study of construction project delays using 4,000 simulated project records and 50 predictor features.
 
-[![Launch Web Application](https://img.shields.io/badge/Launch-Web%20Application-FF4B4B?style=for-the-badge&logo=streamlit&logoColor=white)](https://construction-project-delay-predictiongit-2bnjnrekqpyqqdbah5uap.streamlit.app/)
-
-[![Open Jupyter Notebook](https://img.shields.io/badge/Open-Jupyter%20Notebook-F37626?style=for-the-badge&logo=jupyter&logoColor=white)](https://github.com/MohamedMofreh11/Construction-Project-Delay-Prediction/blob/main/notebooks/01_Final_Statistical_Analysis_50_Features.ipynb)
-
-[![Main Dataset](https://img.shields.io/badge/Main-Dataset-0077B5?style=for-the-badge)](https://data.mendeley.com/datasets/2p5sz57wh2/2)
-
 ## Project Overview
 
 This project investigates the relationship between construction project characteristics and schedule delays.
@@ -32,35 +26,35 @@ The project aims to:
 | Not Delayed Projects | 2,400 (60%) |
 | Project ID | Excluded from feature analysis |
 
-> **Important â€” Synthetic Dataset:** The dataset consists of simulated project records. The 40% delay distribution is a designed scenario, not a verified industry-wide delay rate. Results should be interpreted as an educational and analytical demonstration, not as proven real-world relationships.
+> **Important — Synthetic Dataset:** The dataset consists of simulated project records. The 40% delay distribution is a designed scenario, not a verified industry-wide delay rate. Results should be interpreted as an educational and analytical demonstration, not as proven real-world relationships.
 
 ## Project Structure
 
 ```text
 Construction-Project-Delay-Prediction/
-â”‚
-â”œâ”€â”€ data/
-â”‚   â”œâ”€â”€ raw/
-â”‚   â”œâ”€â”€ processed/
-â”‚   â””â”€â”€ metadata/
-â”‚
-â”œâ”€â”€ notebooks/
-â”‚   â””â”€â”€ 01_Final_Statistical_Analysis_50_Features.ipynb
-â”‚
-â”œâ”€â”€ reports/
-â”‚   â”œâ”€â”€ FINAL_RESULTS_AR.md
-â”‚   â”œâ”€â”€ analysis_manifest.json
-â”‚   â””â”€â”€ charts/
-â”‚
-â”œâ”€â”€ src/
-â”‚   â”œâ”€â”€ analysis.py
-â”‚   â”œâ”€â”€ glossary.py
-â”‚   â”œâ”€â”€ merge_data.py
-â”‚   â””â”€â”€ run_analysis.py
-â”‚
-â”œâ”€â”€ requirements.txt
-â”œâ”€â”€ .gitignore
-â””â”€â”€ README.md
+│
+├── data/
+│   ├── raw/
+│   ├── processed/
+│   └── metadata/
+│
+├── notebooks/
+│   └── 01_Final_Statistical_Analysis_50_Features.ipynb
+│
+├── reports/
+│   ├── FINAL_RESULTS_AR.md
+│   ├── analysis_manifest.json
+│   └── charts/
+│
+├── src/
+│   ├── analysis.py
+│   ├── glossary.py
+│   ├── merge_data.py
+│   └── run_analysis.py
+│
+├── requirements.txt
+├── .gitignore
+└── README.md
 ```
 
 ## Key Analysis Components
@@ -79,7 +73,7 @@ Construction-Project-Delay-Prediction/
 
 ### 3. Statistical Association Analysis
 - Point-Biserial Correlation for numerical features.
-- Bias-Corrected CramÃ©r's V for categorical features.
+- Bias-Corrected Cramér's V for categorical features.
 - Statistical significance testing and False Discovery Rate adjustment.
 
 ### 4. Feature Ranking
@@ -87,5 +81,86 @@ Construction-Project-Delay-Prediction/
 - Calculating normalized association shares.
 - Providing an exploratory ranking of all 50 features and a primary ranking excluding `Risk_Level`.
 
-**Note:** Statistical association and normalized
+**Note:** Statistical association and normalized shares do not represent causal effects or actual percentage changes in delay probability.
+
+## Visual Reports
+
+The repository includes charts covering:
+
+- Target variable distribution.
+- Delay rate by risk level.
+- Top 15 features by statistical association strength.
+
+Additional results and explanations are available in the `reports/` directory.
+
+## Getting Started
+
+### Requirements
+
+- Python 3.10 or later
+- Jupyter Notebook
+- Libraries listed in `requirements.txt`
+
+### Installation
+
+Clone the repository:
+
+```bash
+git clone https://github.com/MohamedMofreh11/Construction-Project-Delay-Prediction.git
+```
+
+Navigate to the project directory:
+
+```bash
+cd Construction-Project-Delay-Prediction
+```
+
+Create and activate a virtual environment:
+
+```bash
+python -m venv venv
+venv\Scripts\activate
+```
+
+Install the required libraries:
+
+```bash
+pip install -r requirements.txt
+```
+
+### Run the Analysis
+
+Run the complete statistical analysis using the Jupyter Notebook:
+
+```bash
+jupyter notebook
+```
+
+Open:
+
+```text
+notebooks/01_Final_Statistical_Analysis_50_Features.ipynb
+```
+
+Run the notebook cells sequentially.
+
+## Important Limitations
+
+- The dataset is synthetic and does not represent actual construction project records.
+- Statistical association does not establish causation.
+- Feature importance should not be interpreted as proof that a factor directly causes project delays.
+- Some features may describe conditions observed during project execution rather than at project initiation.
+- Independent validation using real construction project data is required before practical deployment.
+
+## Author
+
+**Mohamed Mofreh**
+
+Civil Engineer | Machine Learning Enthusiast
+
+GitHub: [MohamedMofreh11](https://github.com/MohamedMofreh11)
+
+---
+
+*This project was developed as a machine learning and statistical analysis study focused on construction project delay prediction.*
 
