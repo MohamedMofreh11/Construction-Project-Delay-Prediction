@@ -1,0 +1,21 @@
+{
+  "projects": 4000,
+  "features": 50,
+  "numerical_features": 23,
+  "categorical_features": 27,
+  "delayed": 1600,
+  "not_delayed": 2400,
+  "missing_after_cleaning": 0,
+  "duplicate_project_ids": 0,
+  "duplicate_complete_rows": 0,
+  "top_5_associated_features": [
+    "Risk_Level",
+    "Complexity_Score",
+    "External_Dependencies_Count",
+    "Estimated_Timeline_Months",
+    "Project_Type"
+  ],
+  "workflow": "descriptive_statistical_analysis_only",
+  "no_model_training": true,
+  "no_model_testing": true
+}

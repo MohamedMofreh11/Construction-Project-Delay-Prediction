@@ -1,0 +1,14 @@
+{
+  "projects": 4000,
+  "columns": 52,
+  "analysis_features": 50,
+  "numerical_features": 23,
+  "categorical_features": 27,
+  "delayed": 1600,
+  "not_delayed": 2400,
+  "delay_rate": 0.4,
+  "project_id_is_analysis_feature": false,
+  "workflow": "descriptive_statistical_analysis_only",
+  "model_training": false,
+  "model_testing": false
+}

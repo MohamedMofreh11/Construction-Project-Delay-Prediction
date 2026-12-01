@@ -1,0 +1,12 @@
+{
+  "original_delay_rate": 0.612,
+  "revised_delay_rate": 0.4,
+  "revised_delayed_projects": 1600,
+  "revised_not_delayed_projects": 2400,
+  "total_projects": 4000,
+  "positive_cost_overrun_rate": 0.55,
+  "input_features_changed": false,
+  "target_definition": "Delayed = 1 if Schedule_Delay > 0 else 0",
+  "schedule_delay_definition": "Actual_Duration_Months - Estimated_Timeline_Months",
+  "synthetic_scenario_only": true
+}
