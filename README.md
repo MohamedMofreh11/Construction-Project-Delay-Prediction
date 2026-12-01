@@ -2,6 +2,12 @@
 
 An exploratory data analysis and statistical study of construction project delays using 4,000 simulated project records and 50 predictor features.
 
+[![Launch Web Application](https://img.shields.io/badge/Launch-Web%20Application-FF4B4B?style=for-the-badge&logo=streamlit&logoColor=white)](https://construction-project-delay-prediction.streamlit.app/)
+
+[![Open Jupyter Notebook](https://img.shields.io/badge/Open-Jupyter%20Notebook-F37626?style=for-the-badge&logo=jupyter&logoColor=white)](https://github.com/MohamedMofreh11/Construction-Project-Delay-Prediction/blob/main/notebooks/01_Final_Statistical_Analysis_50_Features.ipynb)
+
+[![Main Dataset](https://img.shields.io/badge/Main-Dataset-0077B5?style=for-the-badge)](https://data.mendeley.com/datasets/2p5sz57wh2/2)
+
 ## Project Overview
 
 This project investigates the relationship between construction project characteristics and schedule delays.
