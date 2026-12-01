@@ -1,6 +1,14 @@
-﻿from __future__ import annotations
+﻿
+from __future__ import annotations
 
 from pathlib import Path
+import sys
+
+# Add project root to Python import path
+PROJECT_ROOT = Path(__file__).resolve().parent.parent
+if str(PROJECT_ROOT) not in sys.path:
+    sys.path.insert(0, str(PROJECT_ROOT))
+
 import io
 
 import numpy as np
@@ -8,6 +16,7 @@ import pandas as pd
 import streamlit as st
 
 from app_core import load_app_data, assess_project, get_feature_options, build_assessment_csv, RESULTS_PATH, TARGET
+
 
 
 st.set_page_config(
