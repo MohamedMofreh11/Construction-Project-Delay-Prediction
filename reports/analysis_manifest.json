@@ -9,12 +9,27 @@
   "duplicate_project_ids": 0,
   "duplicate_complete_rows": 0,
   "top_5_associated_features": [
+    "Complexity_Score",
+    "External_Dependencies_Count",
+    "Estimated_Timeline_Months",
+    "Project_Type",
+    "Industry_Volatility"
+  ],
+  "exploratory_top_5_including_risk_level": [
     "Risk_Level",
     "Complexity_Score",
     "External_Dependencies_Count",
     "Estimated_Timeline_Months",
     "Project_Type"
   ],
+  "primary_ranking_feature_count": 49,
+  "primary_ranking_excludes": [
+    "Risk_Level"
+  ],
+  "risk_level_source_formula_documented": false,
+  "risk_level_derived_from_delayed_in_merge_code": false,
+  "revised_target_generation_exact_feature_list_archived": false,
+  "synthetic_scenario_only": true,
   "workflow": "descriptive_statistical_analysis_only",
   "no_model_training": true,
   "no_model_testing": true

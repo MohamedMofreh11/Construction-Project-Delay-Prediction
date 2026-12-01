@@ -124,8 +124,84 @@ def run_full_analysis() -> dict[str, pd.DataFrame]:
     association = association_strength_table(
         X, y, numerical_features, categorical_features
     )
+
+    # Relative association share: a normalized ranking aid across all 50 features.
+    # It is NOT the percentage of delays caused by a feature.
+    association_share = association.copy()
+    association_share["Association_Strength"] = pd.to_numeric(
+        association_share["Association_Strength"], errors="coerce"
+    )
+    total_association_strength = association_share["Association_Strength"].fillna(0).sum()
+    if total_association_strength <= 0:
+        raise ValueError("Cannot calculate relative association shares: total score is zero.")
+    association_share["Relative_Association_Share_%"] = (
+        association_share["Association_Strength"].fillna(0)
+        / total_association_strength * 100
+    )
+    association_share = association_share.merge(
+        feature_glossary[["Feature", "Arabic Translation"]],
+        on="Feature", how="left", validate="one_to_one"
+    ).sort_values("Association_Strength", ascending=False, na_position="last").reset_index(drop=True)
+    association_share.insert(0, "Rank", range(1, len(association_share) + 1))
+    if len(association_share) != 50 or not np.isclose(association_share["Relative_Association_Share_%"].sum(), 100.0):
+        raise ValueError("Relative association ranking validation failed.")
+
+    # Keep the all-50 ranking for completeness, but treat Risk_Level as exploratory:
+    # its source-generation formula is undocumented, and the revised target was
+    # generated from an undocumented subset of composite risk indicators.
+    ranking_diagnostic_columns = {
+        "Association_Strength", "Direction", "Interpretation", "Method",
+        "Correlation", "P_Value", "Adjusted_P_Value_FDR"
+    }
+    ranking_columns = [
+        column for column in association_share.columns
+        if column not in ranking_diagnostic_columns
+    ]
+    association_share_display = association_share[ranking_columns].copy()
+
+    # Primary ranking: 49 features, excluding the unverified Risk_Level field.
+    primary_association = association.loc[association["Feature"] != "Risk_Level"].copy()
+    if len(primary_association) != 49:
+        raise ValueError("Primary ranking must contain 49 features after excluding Risk_Level.")
+    primary_association_share = primary_association.copy()
+    primary_total = primary_association_share["Association_Strength"].fillna(0).sum()
+    if primary_total <= 0:
+        raise ValueError("Cannot calculate primary 49-feature association shares.")
+    primary_association_share["Relative_Association_Share_%"] = (
+        primary_association_share["Association_Strength"].fillna(0) / primary_total * 100
+    )
+    primary_association_share = primary_association_share.merge(
+        feature_glossary[["Feature", "Arabic Translation"]],
+        on="Feature", how="left", validate="one_to_one"
+    ).sort_values("Association_Strength", ascending=False, na_position="last").reset_index(drop=True)
+    primary_association_share.insert(0, "Rank", range(1, len(primary_association_share) + 1))
+    primary_ranking_display = primary_association_share[
+        [c for c in primary_association_share.columns if c not in ranking_diagnostic_columns]
+    ].copy()
+    if not np.isclose(primary_ranking_display["Relative_Association_Share_%"].sum(), 100.0):
+        raise ValueError("Primary 49-feature relative association shares must sum to 100%.")
+
     risk_summary = risk_level_summary(df_clean)
     numeric_summary = numerical_summary_by_target(X, y, numerical_features)
+
+    # Explicit provenance and simulation-design notes for responsible interpretation.
+    risk_level_provenance = pd.DataFrame([
+        {"Check": "Present in original source", "Finding": "Yes. Risk_Level is present in project_risk_raw_dataset.csv before outcome merging.", "Interpretation": "It is not created by the merge step."},
+        {"Check": "Derived from Delayed by merge code", "Finding": "No. merge_data.py creates Delayed from Schedule_Delay > 0 and carries Risk_Level unchanged from the source feature file.", "Interpretation": "No direct target copy is present in the merge logic."},
+        {"Check": "Original Risk_Level generation formula", "Finding": "Not documented in the available source files.", "Interpretation": "Its independent provenance cannot be verified."},
+        {"Check": "Possible overlap with revised target design", "Finding": "The revised synthetic target was generated using a composite score from selected indicators plus random noise; the exact selected-feature list was not archived.", "Interpretation": "A proxy relationship or overlap with Risk_Level cannot be ruled out."},
+        {"Check": "Observed target mapping", "Finding": "Every Risk_Level category contains both Delayed and Not Delayed projects.", "Interpretation": "It is not a one-to-one copy of the target, but that alone does not establish independence."},
+        {"Check": "Recommended reporting", "Finding": "Keep Risk_Level among the 50 exploratory features; exclude it from the primary 49-feature ranking and default risk index.", "Interpretation": "Present its association separately with a provenance caveat."},
+    ])
+    methodology_notes = pd.DataFrame([
+        {"Topic": "Dataset type", "Details": "Synthetic/simulated educational data; not measured company or industry records."},
+        {"Topic": "Target definition", "Details": "Delayed = 1 when Schedule_Delay > 0; Schedule_Delay = Actual_Duration_Months - Estimated_Timeline_Months."},
+        {"Topic": "40% delay scenario", "Details": "The revised outcomes were recalibrated to 1,600 delayed and 2,400 not-delayed projects using a composite score from selected risk indicators plus random noise. The exact selected-feature list is not retained in the available project files."},
+        {"Topic": "Interpretation", "Details": "Associations describe this designed simulation and must not be presented as real-world industry rates, causal effects, or validated predictive performance."},
+        {"Topic": "Risk_Level", "Details": "Source-generation formula is undocumented; retained in exploratory 50-feature results but excluded from the primary 49-feature ranking and default app risk index."},
+        {"Topic": "Application", "Details": "The Project Risk Assessment is a historical association index, not a trained machine-learning model or calibrated probability."},
+        {"Topic": "Timing of inputs", "Details": "Several features are observed during execution; the assessment is not validated as a project-initiation forecast."},
+    ])
 
     # 7. Validate coverage: all 4,000 projects represented in every feature table.
     level_counts = feature_levels.groupby("Feature")["Total_Projects"].sum()
@@ -140,9 +216,10 @@ def run_full_analysis() -> dict[str, pd.DataFrame]:
         rownames=["Risk_Level"], colnames=["Delayed"]
     ).reset_index()
 
-    # 9. Charts.
+    # 9. Charts. The primary association chart excludes the unverified Risk_Level field.
     make_target_plot(target_summary, charts / "target_distribution.png")
-    make_top_association_plot(association, charts / "top_15_association_strength.png", top_n=15)
+    make_top_association_plot(primary_association, charts / "top_15_association_strength.png", top_n=15)
+    make_top_association_plot(association, charts / "top_15_association_strength_all_50_exploratory.png", top_n=15)
     make_risk_level_plot(risk_summary, charts / "delay_rate_by_risk_level.png")
 
     # 10. One consolidated Excel workbook (avoids duplicate result files).
@@ -150,6 +227,10 @@ def run_full_analysis() -> dict[str, pd.DataFrame]:
     with pd.ExcelWriter(results_workbook, engine="openpyxl") as writer:
         target_summary.to_excel(writer, index=False, sheet_name="Target_Distribution")
         association.to_excel(writer, index=False, sheet_name="Association_Ranking")
+        association_share_display.to_excel(writer, index=False, sheet_name="Relative_Association_Share")
+        primary_ranking_display.to_excel(writer, index=False, sheet_name="Primary_Ranking_49")
+        risk_level_provenance.to_excel(writer, index=False, sheet_name="Risk_Level_Provenance")
+        methodology_notes.to_excel(writer, index=False, sheet_name="Methodology_Notes")
         feature_levels.to_excel(writer, index=False, sheet_name="Feature_Level_Delay")
         risk_summary.to_excel(writer, index=False, sheet_name="Risk_Level_Summary")
         risk_crosstab.to_excel(writer, index=False, sheet_name="Risk_Level_Crosstab")
@@ -161,7 +242,8 @@ def run_full_analysis() -> dict[str, pd.DataFrame]:
         feature_glossary.to_excel(writer, index=False, sheet_name="Arabic_Glossary")
 
     # 11. Arabic executive summary for quick review / presentation preparation.
-    top = association.head(10)
+    top = primary_association.sort_values("Association_Strength", ascending=False).head(10)
+    exploratory_top = association.sort_values("Association_Strength", ascending=False).head(5)
     arabic_lines = [
         "# ملخص النتائج النهائية — تحليل مخاطر تأخر المشروعات",
         "",
@@ -172,18 +254,21 @@ def run_full_analysis() -> dict[str, pd.DataFrame]:
         f"- المشروعات غير المتأخرة: **{int((y == 0).sum()):,} ({(y == 0).mean():.1%})**.",
         f"- القيم الناقصة بعد المعالجة: **{int(X.isna().sum().sum())}**.",
         "",
-        "## أعلى 10 عوامل حسب قوة الارتباط الإحصائي",
+        "## أعلى 10 عوامل في الترتيب الأساسي (باستبعاد Risk_Level غير الموثق المصدر)",
         "",
-        "| الترتيب | العامل | الطريقة | قوة الارتباط | التفسير |",
-        "|---:|---|---|---:|---|",
+        "| الترتيب | العامل | قوة الارتباط |",
+        "|---:|---|---:|",
     ]
     for i, row in enumerate(top.itertuples(index=False), start=1):
-        arabic_lines.append(
-            f"| {i} | {row.Feature} | {row.Method} | {row.Association_Strength:.4f} | {row.Interpretation} |"
-        )
+        arabic_lines.append(f"| {i} | {row.Feature} | {row.Association_Strength:.4f} |")
     arabic_lines += [
         "",
-        "## معدل التأخير حسب مستوى المخاطر",
+        "## ترتيب استكشافي يشمل Risk_Level",
+        "",
+        "أعلى 5 عوامل في الجدول الاستكشافي الشامل: " + "، ".join(exploratory_top["Feature"].tolist()) + ".",
+        "يظل Risk_Level عاملًا استكشافيًا فقط لأن معادلة إنشائه في مصدر البيانات غير موثقة، ولا يمكن استبعاد تداخله مع تصميم توليد النتيجة المعدّلة.",
+        "",
+        "## معدل التأخير حسب مستوى المخاطر (تحليل وصفي استكشافي)",
         "",
         "| مستوى المخاطر | عدد المشروعات | مشروعات متأخرة | معدل التأخير |",
         "|---|---:|---:|---:|",
@@ -198,8 +283,8 @@ def run_full_analysis() -> dict[str, pd.DataFrame]:
         "- الارتباط يقيس العلاقة الإحصائية ولا يثبت أن العامل يسبب التأخير.",
         "- Point-Biserial مستخدم للعوامل الرقمية، وCramér's V للعوامل التصنيفية.",
         "- تم تصحيح قيم P باستخدام Benjamini-Hochberg FDR عبر 50 عاملًا.",
-        "- `Risk_Level` موجود في ملف خصائص المشروع المصدر، ولا ينشئه كود الدمج من `Delayed`؛ لكن معادلة إنشائه في مولّد البيانات غير موثقة بالكامل، ولذلك نفسره بحذر كعامل مرتبط إحصائيًا فقط.",
-        "- البيانات محاكاة تعليمية، ونسبة 40% تأخير هي سيناريو معدل وليست نسبة سوقية مثبتة.",
+        "- `Risk_Level` موجود في ملف الخصائص المصدر ولا ينشئه كود الدمج من `Delayed`. لكن معادلة إنشائه الأصلية غير موثقة، كما أن قائمة المتغيرات الكاملة المستخدمة في درجة المخاطر المركبة التي أعادت معايرة الهدف غير محفوظة؛ لذلك لا يمكن تأكيد استقلاله عن تصميم الهدف. أُبقي ضمن تحليل الـ50 عاملًا الاستكشافي، واستُبعد من الترتيب الأساسي للـ49 عاملًا ومن مؤشر التطبيق الافتراضي.",
+        "- البيانات محاكاة تعليمية. أعيدت معايرة النتيجة إلى 40% تأخير باستخدام درجة مخاطر مركبة من مؤشرات مختارة مع ضوضاء عشوائية؛ لذلك الارتباطات تصف تصميم المحاكاة ولا تمثل نسبًا سوقية أو تأثيرات سببية مقاسة.",
         "- هذه النسخة تحليل إحصائي فقط: لا تتضمن تدريب موديل أو اختبارات أداء أو توقعات مشروعات.",
         "",
         "## ملفات النتائج",
@@ -217,7 +302,14 @@ def run_full_analysis() -> dict[str, pd.DataFrame]:
         "missing_after_cleaning": int(X.isna().sum().sum()),
         "duplicate_project_ids": int(df_clean["Project_ID"].duplicated().sum()),
         "duplicate_complete_rows": int(df_clean.duplicated().sum()),
-        "top_5_associated_features": association.head(5)["Feature"].tolist(),
+        "top_5_associated_features": primary_association.sort_values("Association_Strength", ascending=False).head(5)["Feature"].tolist(),
+        "exploratory_top_5_including_risk_level": exploratory_top["Feature"].tolist(),
+        "primary_ranking_feature_count": 49,
+        "primary_ranking_excludes": ["Risk_Level"],
+        "risk_level_source_formula_documented": False,
+        "risk_level_derived_from_delayed_in_merge_code": False,
+        "revised_target_generation_exact_feature_list_archived": False,
+        "synthetic_scenario_only": True,
         "workflow": "descriptive_statistical_analysis_only",
         "no_model_training": True,
         "no_model_testing": True,
@@ -230,7 +322,9 @@ def run_full_analysis() -> dict[str, pd.DataFrame]:
     print(f"Delayed: {int(y.sum()):,} (40.0%)")
     print(f"Not Delayed: {int((y == 0).sum()):,} (60.0%)")
     print(f"Missing after cleaning: {int(X.isna().sum().sum())}")
-    print("Top 5 associated features:", ", ".join(manifest["top_5_associated_features"]))
+    print("Top 5 primary associated features (excluding unverified Risk_Level):", ", ".join(manifest["top_5_associated_features"]))
+    print("Exploratory top 5 including Risk_Level:", ", ".join(manifest["exploratory_top_5_including_risk_level"]))
+    print("Primary ranking: 49 features; exploratory ranking: all 50 features.")
     print("Main results workbook:", results_workbook)
     print("Arabic summary:", reports / "FINAL_RESULTS_AR.md")
     print("Charts:", charts)
@@ -242,6 +336,10 @@ def run_full_analysis() -> dict[str, pd.DataFrame]:
         "feature_inventory": feature_inventory,
         "feature_levels": feature_levels,
         "association": association,
+        "primary_association": primary_association,
+        "primary_ranking": primary_ranking_display,
+        "risk_level_provenance": risk_level_provenance,
+        "methodology_notes": methodology_notes,
         "risk_summary": risk_summary,
         "missing_target": missing_target,
         "missing_type": missing_type,
